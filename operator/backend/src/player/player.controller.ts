@@ -1,15 +1,30 @@
 import { Controller, Post, Body, Get, Param } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiProperty } from '@nestjs/swagger';
+import { IsString, MinLength } from 'class-validator';
 import { PlayerService } from './player.service';
 import { v4 as uuidv4 } from 'uuid';
 
 class LoginDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
   username: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
   password: string;
 }
 
 class RegisterDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
   username: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
   password: string;
 }
 
