@@ -1,6 +1,6 @@
 import { Controller, Post, Body, HttpCode, HttpStatus, Get, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { GameService } from './game.service';
+import { GameService, GameSession } from './game.service';
 import {
   InitGameDto,
   PlayDiceDto,
@@ -48,7 +48,7 @@ export class GameController {
 
   @Get('session/:sessionId')
   @ApiOperation({ summary: 'Get session info' })
-  async getSession(@Param('sessionId') sessionId: string) {
+  async getSession(@Param('sessionId') sessionId: string): Promise<GameSession | { error: string }> {
     const session = this.gameService.getSession(sessionId);
     if (!session) {
       return { error: 'Session not found' };

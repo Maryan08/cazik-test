@@ -3,7 +3,7 @@ import { randomInt } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { RgsService } from '../common/rgs.service';
 
-interface GameSession {
+export interface GameSession {
   sessionId: string;
   balance: number;
   currency: string;
