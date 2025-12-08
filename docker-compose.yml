@@ -1,0 +1,127 @@
+version: '3.8'
+
+services:
+  # Databases
+  mongodb:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rgs-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rgs-network
+
+  # Operator (Casino)
+  operator-backend:
+    build:
+      context: ./operator/backend
+      dockerfile: Dockerfile
+    ports:
+      - "5555:5555"
+    environment:
+      - PORT=5555
+      - MONGODB_URI=mongodb://mongodb:27017/operator
+      - HMAC_SECRET=operator-secret-key
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - rgs-network
+    restart: unless-stopped
+
+  operator-frontend:
+    build:
+      context: ./operator/frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:5555
+        - VITE_GAME_URL=http://localhost:4001
+    ports:
+      - "5556:5556"
+    depends_on:
+      - operator-backend
+    networks:
+      - rgs-network
+    restart: unless-stopped
+
+  # RGS Platform
+  rgs:
+    build:
+      context: ./rgs
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongodb:27017/rgs
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - OPERATOR_URL=http://operator-backend:5555
+      - OPERATOR_SECRET=operator-secret-key
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      operator-backend:
+        condition: service_started
+    networks:
+      - rgs-network
+    restart: unless-stopped
+
+  # Game Provider
+  game-backend:
+    build:
+      context: ./game/backend
+      dockerfile: Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - RGS_URL=http://rgs:3000
+    depends_on:
+      - rgs
+    networks:
+      - rgs-network
+    restart: unless-stopped
+
+  game-frontend:
+    build:
+      context: ./game/frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:4000
+    ports:
+      - "4001:4001"
+    depends_on:
+      - game-backend
+    networks:
+      - rgs-network
+    restart: unless-stopped
+
+volumes:
+  mongodb_data:
+  redis_data:
+
+networks:
+  rgs-network:
+    driver: bridge
