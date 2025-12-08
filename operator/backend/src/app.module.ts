@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { WalletModule } from './wallet/wallet.module';
 import { PlayerModule } from './player/player.module';
 import { TransactionModule } from './transaction/transaction.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -10,6 +11,7 @@ import { TransactionModule } from './transaction/transaction.module';
     WalletModule,
     PlayerModule,
     TransactionModule,
+    HealthModule,
   ],
 })
 export class AppModule {}
